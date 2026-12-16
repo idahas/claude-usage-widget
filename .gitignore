@@ -1,0 +1,15 @@
+# .NET build output
+bin/
+obj/
+/build/
+/out/
+
+# Editor files
+.vs/
+*.user
+
+# Files the widget writes while running
+usage.json
+settings.json
+alerts.json
+error.log

@@ -1,0 +1,5 @@
+{
+  "name": "taskbar-usage-feed",
+  "version": "0.1.0",
+  "description": "Saves your plan limits to a local file so the taskbar usage widget can show them"
+}

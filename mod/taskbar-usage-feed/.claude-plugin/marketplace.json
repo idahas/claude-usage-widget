@@ -1,0 +1,5 @@
+{
+  "name": "taskbar-usage",
+  "owner": { "name": "me" },
+  "plugins": [{ "name": "taskbar-usage-feed", "source": "./" }]
+}
