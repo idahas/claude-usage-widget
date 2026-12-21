@@ -22,6 +22,8 @@ The widget sits at the far left of a centred taskbar when the Windows Widgets bu
 
 You need Windows 10 (version 2004) or later on a 64-bit PC, the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and Claude Code. Codex is optional.
 
+The widget is not signed, so it does not run while Smart App Control is on (Windows Security > App & browser control > Smart App Control).
+
 1. In PowerShell, from this repo's folder:
 
    ```powershell

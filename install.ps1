@@ -35,6 +35,18 @@ $ErrorActionPreference = 'Stop'
 
 # Through Explorer, so the widget outlives this window.
 explorer.exe $exe
-Write-Host "Widget installed in $dir and started."
+$started = $false
+foreach ($i in 1..10) {
+    Start-Sleep -Seconds 1
+    $started = [bool](Get-Process ClaudeUsageWidget -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })
+    if ($started -and $i -ge 3) { break } # still there after a few seconds, not just a flash
+}
+if (-not $started) {
+    # 1 is on. Smart App Control blocks programs that are not signed, and this one is not.
+    $sac = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' -ErrorAction SilentlyContinue).VerifiedAndReputablePolicyState
+    if ($sac -eq 1) { throw "The widget is in $dir, but Smart App Control in Windows is on and blocks it, because it is not signed." }
+    throw "The widget is in $dir, but it did not stay running. Look for error.log in that folder."
+}
+Write-Host "Widget installed in $dir and running."
 if ($modInstalled) { Write-Host "Claude's limits appear after the next reply in a new Claude Code session." }
 else { Write-Warning 'The Claude Code mod could not be installed from here. Step 2 of the README does it by hand.' }
