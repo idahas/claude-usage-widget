@@ -21,6 +21,6 @@ public readonly record struct OpenApps(bool Claude, bool Codex)
         return new OpenApps(claude, codex);
     }
 
-    private static bool Is(string path, string file) => Path.GetFileName(path).Equals(file, StringComparison.OrdinalIgnoreCase);
+    private static bool Is(string path, string file) => path[(path.LastIndexOf('\\') + 1)..].Equals(file, StringComparison.OrdinalIgnoreCase);
     private static bool Has(string path, string part) => path.Contains(part, StringComparison.OrdinalIgnoreCase);
 }

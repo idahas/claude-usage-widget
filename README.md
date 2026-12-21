@@ -2,8 +2,8 @@
 
 Shows how much of your Claude and Codex limits you have used, and when they reset, in the Windows taskbar.
 
-- Click the widget for a panel with every limit and its reset time.
-- Right-click it for settings: **Show on all screens**, **Limit alerts**, **Start with Windows** and **Exit**.
+- Click the widget for a panel with every limit, its reset time, and whether it will last until then at your current pace.
+- Right-click it for **Open Claude usage page** and for settings: **Show on all screens**, **Limit alerts**, **Start with Windows** and **Exit**.
 - A Windows notification appears when a limit reaches 80% and 95%, and when a limit that got that far resets.
 
 The widget shows the apps you have open:
@@ -22,30 +22,22 @@ The widget sits at the far left of a centred taskbar when the Windows Widgets bu
 
 You need Windows 10 (version 2004) or later on a 64-bit PC, the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and Claude Code. Codex is optional.
 
-1. In PowerShell, from this repo's folder, build the widget and copy it into place:
+1. In PowerShell, from this repo's folder:
 
    ```powershell
-   dotnet publish widget -c Release -o build
-   $dir = "$env:USERPROFILE\.claude\usage-widget"
-   New-Item -ItemType Directory -Force $dir
-   Copy-Item build\ClaudeUsageWidget.exe $dir
-   Copy-Item mod $dir -Recurse -Force
+   powershell -ExecutionPolicy Bypass -File install.ps1
    ```
 
-2. In Claude Code, install the mod that passes your limits to the widget:
+   This builds the widget, copies it to `%USERPROFILE%\.claude\usage-widget`, installs the mod that passes your limits to it, and starts it. Your settings are kept, so run it again to update.
+
+2. If it says the mod could not be installed, run these in Claude Code:
 
    ```text
    /plugin marketplace add ~/.claude/usage-widget/mod/taskbar-usage-feed
    /plugin install taskbar-usage-feed@taskbar-usage
    ```
 
-3. Start the widget:
-
-   ```powershell
-   explorer.exe "$env:USERPROFILE\.claude\usage-widget\ClaudeUsageWidget.exe"
-   ```
-
-4. Right-click the widget and tick **Start with Windows** if you want it at every sign-in.
+3. Right-click the widget and tick **Start with Windows** if you want it at every sign-in.
 
 Claude's limits appear after the next reply in a new Claude Code session. Codex's appear shortly after you open Codex, as long as you are signed in to it.
 
@@ -79,14 +71,7 @@ dotnet run --project tests
 claude plugin test mod/taskbar-usage-feed
 ```
 
-To try a change to the widget, choose **Exit** from its menu, then repeat steps 1 and 3 of the install. Windows can't replace the exe while it is running.
-
-After a change to the mod, raise `version` in its `.claude-plugin/plugin.json` and repeat step 1. Then run these in Claude Code and start a new session:
-
-```text
-/plugin marketplace update taskbar-usage
-/plugin update taskbar-usage-feed@taskbar-usage
-```
+To try a change, run `install.ps1` again. After a change to the mod, raise `version` in its `.claude-plugin/plugin.json` first, and start a new Claude Code session afterwards.
 
 ## Remove it
 

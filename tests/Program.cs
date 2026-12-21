@@ -77,4 +77,21 @@ Eq("another app named ChatGPT", Open([@"C:\Program Files\WindowsApps\OpenAI.Chat
 Eq("far reset shows a date", new Limit("codex_43200", 1, now.AddDays(30)).When(now).Contains("Jan"), true);
 Eq("near reset shows a weekday", new Limit("five_hour", 1, now.AddHours(2)).When(now).StartsWith("Resets Wed"), true);
 Eq("no reset time, no text", new Limit("five_hour", 1, null).When(now), "");
+// ---- pace ----
+// A 5-hour window from 06:00 to 11:00.
+var ends = now.AddHours(5);
+Limit Five(double pct) => new("five_hour", pct, ends);
+Eq("fast use runs out before the reset", Five(50).RunsOutAt(now.AddHours(1), now.AddHours(1)), now.AddHours(2));
+Eq("steady use lasts", Five(20).RunsOutAt(now.AddHours(1), now.AddHours(1)), null);
+Eq("pace is measured when the reading was taken", Five(50).RunsOutAt(now.AddHours(1), now.AddMinutes(90)), now.AddHours(2));
+Eq("pace says when it runs out", Five(50).Pace(now.AddHours(1), now.AddHours(1)), $"At this pace, runs out {now.AddHours(2).ToLocalTime():ddd h:mm tt}");
+Eq("pace says it lasts", Five(20).Pace(now.AddHours(1), now.AddHours(1)), "At this pace, lasts until the reset");
+Eq("too early to tell", Five(10).Pace(now.AddMinutes(5), now.AddMinutes(5)), "");
+Eq("nothing used, nothing to say", Five(0).Pace(now.AddHours(1), now.AddHours(1)), "");
+Eq("used up has no pace", Five(100).Pace(now.AddHours(1), now.AddHours(1)), "");
+Eq("a reset window has no pace", Five(50).Pace(now.AddHours(1), ends), "");
+Eq("an old reading whose forecast has passed says nothing", Five(50).Pace(now.AddHours(1), now.AddHours(3)), "");
+Eq("no reset time, no pace", new Limit("five_hour", 50, null).Pace(now, now), "");
+Eq("spend limit has no pace", new Limit("spend", 50, ends).Pace(now.AddHours(1), now.AddHours(1)), "");
+Eq("codex weekly pace", new Limit("codex_10080", 60, now.AddDays(4)).RunsOutAt(now, now), now.AddDays(2));
 return failed;

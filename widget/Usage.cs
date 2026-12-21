@@ -19,8 +19,28 @@ public sealed record Limit(string Kind, double Percent, DateTimeOffset? ResetsAt
     public string When(DateTimeOffset now)
     {
         if (ResetsAt is not { } r) return "";
-        var at = r.ToLocalTime().ToString(r - now < TimeSpan.FromDays(7) ? "ddd h:mm tt" : "d MMM h:mm tt");
-        return HasReset(now) ? $"Reset {at}" : $"Resets {at}, in {Countdown(now)}";
+        return HasReset(now) ? $"Reset {Clock(r, now)}" : $"Resets {Clock(r, now)}, in {Countdown(now)}";
+    }
+
+    private static string Clock(DateTimeOffset at, DateTimeOffset now) => at.ToLocalTime().ToString(at - now < TimeSpan.FromDays(7) ? "ddd h:mm tt" : "d MMM h:mm tt");
+
+    /// When the limit fills up if use carries on as it has since the window began. Null when it lasts, or can't be told.
+    public DateTimeOffset? RunsOutAt(DateTimeOffset readAt, DateTimeOffset now) => Forecast(readAt, now) is { } f && f < ResetsAt ? f : null;
+
+    public string Pace(DateTimeOffset readAt, DateTimeOffset now) =>
+        Forecast(readAt, now) is not { } f ? ""
+        : f < ResetsAt ? $"At this pace, runs out {Clock(f, now)}"
+        : "At this pace, lasts until the reset";
+
+    /// Measured from when the reading was taken: an old reading says nothing about use since.
+    private DateTimeOffset? Forecast(DateTimeOffset readAt, DateTimeOffset now)
+    {
+        if (Minutes <= 0 || ResetsAt is not { } resets || HasReset(now) || Percent is < 1 or >= 100) return null;
+        var window = TimeSpan.FromMinutes(Minutes);
+        var used = readAt - (resets - window);
+        if (used < window / 20 || readAt > resets) return null; // too early in the window to tell
+        var full = readAt - used + used * (100 / Percent);
+        return full > now ? full : null;
     }
 
     public string Countdown(DateTimeOffset now) =>

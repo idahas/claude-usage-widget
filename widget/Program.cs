@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Win32;
 
@@ -142,6 +143,8 @@ internal sealed class Widget : ApplicationContext
     private void ShowMenu(TaskbarStrip strip)
     {
         var menu = new ContextMenuStrip();
+        menu.Items.Add("Open Claude usage page", null, (_, _) => Try(() => Process.Start(new ProcessStartInfo("https://claude.ai/settings/usage") { UseShellExecute = true })?.Dispose()));
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Show on all screens", null, (_, _) => Change(settings with { AllScreens = !settings.AllScreens })) { Checked = settings.AllScreens });
         menu.Items.Add(new ToolStripMenuItem("Limit alerts", null, (_, _) => Change(settings with { Alerts = !settings.Alerts })) { Checked = settings.Alerts });
         using (var run = Registry.CurrentUser.OpenSubKey(RunKey))

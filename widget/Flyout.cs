@@ -35,16 +35,27 @@ internal sealed class Flyout : Form
         Native.DwmSetWindowAttribute(Handle, 33, ref round, 4);
     }
 
-    public void SetData(IReadOnlyList<AppUsage> a, Theme t) { apps = a; theme = t; BackColor = t.Panel; if (Visible) Invalidate(); }
+    public void SetData(IReadOnlyList<AppUsage> a, Theme t)
+    {
+        apps = a;
+        theme = t;
+        BackColor = t.Panel;
+        if (!Visible) return;
+        // An app opening or a new reading changes how much there is to show; keep the bottom edge where it is.
+        var h = HeightNow();
+        if (h != Height) SetBounds(Left, Bottom - h, Width, h);
+        Invalidate();
+    }
 
-    private static int HeightOf(AppUsage a) => 74 + Math.Max(1, a.Usage?.Limits.Count ?? 0) * 66;
+    private static int HeightOf(Usage u, Limit l, DateTimeOffset now) => l.Pace(u.UpdatedAt, now) == "" ? 66 : 83;
+    private static int HeightOf(AppUsage a, DateTimeOffset now) => 74 + (a.Usage is { Limits.Count: > 0 } u ? u.Limits.Sum(l => HeightOf(u, l, now)) : 66);
+    private int HeightNow() { var now = DateTimeOffset.Now; return (int)(apps.Sum(a => HeightOf(a, now)) * DeviceDpi / 96f); }
 
     public void Open(Rectangle strip)
     {
         Location = new Point(strip.Left, strip.Top - 10); // lands on the right screen, so DeviceDpi is right
         var s = DeviceDpi / 96f;
-        var h = apps.Sum(HeightOf);
-        Size = new Size((int)(300 * s), (int)(h * s));
+        Size = new Size((int)(300 * s), HeightNow());
         var area = Screen.FromRectangle(strip).WorkingArea;
         var gap = (int)(10 * s);
         Location = new Point(Math.Clamp(strip.Left, area.Left + gap, area.Right - Width - gap), strip.Top - Height - gap);
@@ -74,7 +85,7 @@ internal sealed class Flyout : Form
         var top = 0f;
         foreach (var (app, usage) in apps)
         {
-            h = HeightOf(new AppUsage(app, usage));
+            h = HeightOf(new AppUsage(app, usage), now);
             if (top > 0) using (var line = new Pen(theme.Track)) g.DrawLine(line, 16, top, w - 16, top);
             g.DrawString($"{app} usage", title, text, 13, top + 12);
             var y = top + 46f;
@@ -88,7 +99,9 @@ internal sealed class Flyout : Form
                 g.DrawString($"{p}% used", strong, pct, new RectangleF(0, y, w - 13, 20), right);
                 theme.Bar(g, new RectangleF(16, y + 23, w - 32, 6), app, p);
                 g.DrawString(l.When(now), body, muted, 13, y + 33);
-                y += 66;
+                using var warn = new SolidBrush(theme.Fill(app, 100));
+                g.DrawString(l.Pace(usage.UpdatedAt, now), body, l.RunsOutAt(usage.UpdatedAt, now) is null ? muted : warn, 13, y + 50);
+                y += HeightOf(usage, l, now);
             }
             if (usage is not null) g.DrawString(usage.Age(now), body, muted, 13, top + h - 25);
             top += h;
